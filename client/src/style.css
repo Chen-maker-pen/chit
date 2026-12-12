@@ -8,6 +8,7 @@
   --color-ink-850: #151c2a;
   --color-ink-800: #1b2333;
   --color-ink-700: #273045;
+  --color-onaccent: #0b0f17; /* text on amber buttons: dark in both themes */
   --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   @keyframes rise {
     from { opacity: 0; transform: translateY(8px) scale(0.98); }
@@ -33,7 +34,7 @@
     transition duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-amber-400 text-ink-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300 hover:shadow-amber-400/30;
+  @apply btn bg-amber-400 text-onaccent shadow-lg shadow-amber-500/20 hover:brightness-105 hover:shadow-amber-400/30;
 }
 @utility btn-ghost { @apply btn text-slate-300 hover:bg-white/5 hover:text-white; }
 @utility btn-danger { @apply btn bg-rose-500 text-white shadow-lg shadow-rose-600/25 hover:bg-rose-400; }
@@ -46,6 +47,42 @@
   @apply rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-slate-400;
 }
 @utility glass { @apply border border-white/[0.07] bg-ink-900/70 backdrop-blur-xl; }
+
+/*
+ * Light theme. The UI is written once with dark-theme utilities; here the
+ * palette variables those utilities read are remapped, so every component
+ * gets a readable light version without duplicating classes.
+ * "white" (headings, hairlines, hover tints) becomes ink, the ink surfaces
+ * become light greys, and pale accent text becomes deep accent text.
+ */
+:root.light {
+  color-scheme: light;
+  --color-white: #0f172a;
+  --color-ink-950: #f4f5f8;
+  --color-ink-900: #ffffff;
+  --color-ink-850: #fbfbfd;
+  --color-ink-800: #eef0f4;
+  --color-ink-700: #dfe3ea;
+  --color-slate-100: #0f172a;
+  --color-slate-200: #1e293b;
+  --color-slate-300: #334155;
+  --color-slate-400: #475569;
+  --color-slate-500: #5b6779;
+  --color-slate-600: #8a96a8;
+  --color-sky-200: #075985;  --color-sky-300: #0369a1;
+  --color-rose-200: #9f1239; --color-rose-300: #be123c;
+  --color-amber-200: #92400e; --color-amber-300: #b45309;
+  --color-emerald-300: #047857;
+  --color-violet-300: #6d28d9;
+}
+:root.light body {
+  background-image:
+    radial-gradient(60rem 40rem at 110% -10%, rgb(251 191 36 / 0.12), transparent 60%),
+    radial-gradient(50rem 35rem at -10% 110%, rgb(56 189 248 / 0.08), transparent 60%);
+}
+:root.light .glass { background-color: rgb(255 255 255 / 0.94); }
+:root.light .glass,
+:root.light article { box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 8px 24px -12px rgb(15 23 42 / 0.12); }
 
 /* Vue transitions */
 .fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
@@ -66,3 +103,6 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
+
+/* Lighter dialog backdrop in the light theme. */
+:root.light .bg-black\/60 { background-color: rgb(15 23 42 / 0.35); }

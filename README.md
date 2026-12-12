@@ -9,6 +9,11 @@ It's built for the sudu.ai Full Stack Web Developer pre-task. The core is plain 
 
 ![Chit with the shift briefing](docs/briefing.png)
 
+<details><summary>Light theme</summary>
+
+![Chit light theme](docs/light.png)
+</details>
+
 ---
 
 ## Why this idea
@@ -43,9 +48,11 @@ Chit turns those notes into structured, searchable records. It also **detects ER
 **Quality**
 - Validation on **both** sides: the client mirrors the server's rules for instant feedback, and the server (zod) is the source of truth. Field errors from the API are shown under the right input.
 - Loading skeletons, empty states, error state with retry, toasts, optimistic pin toggle with rollback
+- **Light and dark themes**: follows the operating system by default, with a toggle (system → light → dark) that is remembered. Applied before first paint, so there's no flash.
+- Card previews are cut at a sentence or word boundary, never mid-word, and the briefing panel is compact and collapsible (state remembered).
 - Accessible: semantic dialogs (`role="dialog"/"alertdialog"`, `aria-modal`), keyboard support, visible focus rings, `prefers-reduced-motion` respected
 - Polished dark "industrial" theme with a safety-amber accent, glass panels, gradients and micro-interactions (card lift, list move/enter/leave animations, dialog pop-in, toast slide)
-- **49 automated tests** (38 API + 11 frontend). The CRUD suite runs on **SQLite and on MySQL**.
+- **54 automated tests** (39 API + 15 frontend). The CRUD suite runs on **SQLite and on MySQL**.
 - Production hardening: Helmet security headers, gzip, 100 kB body limit, JSON errors with stable codes, graceful shutdown, Docker healthcheck
 
 | Voice dictation | Editor with live reference detection | Delete confirmation | Mobile |
@@ -169,7 +176,7 @@ DB_CLIENT=mysql MYSQL_HOST=… MYSQL_USER=… MYSQL_PASSWORD=… MYSQL_DATABASE=
 ## Testing
 
 ```bash
-npm test                       # API (38) + frontend (11)
+npm test                       # API (39) + frontend (15)
 npm --prefix server run test:mysql   # the API tests against a running MySQL
 ```
 

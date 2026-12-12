@@ -238,7 +238,7 @@ function onKeydown(e) {
                 <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-300">
                   <input v-model="form.pinned" type="checkbox" class="peer sr-only" />
                   <span class="relative h-5 w-9 rounded-full bg-white/10 transition peer-checked:bg-amber-400 peer-focus-visible:outline-2 peer-focus-visible:outline-amber-400
-                    after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-4" />
+                    after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-[#fff] after:transition peer-checked:after:translate-x-4" />
                   Pin to top
                 </label>
               </div>
@@ -254,7 +254,7 @@ function onKeydown(e) {
               <span class="ml-auto hidden items-center gap-1 text-xs text-slate-500 sm:flex"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Enter</kbd> to save</span>
               <button type="button" class="btn-ghost" @click="emit('close', dirty)">Cancel</button>
               <button type="submit" class="btn-primary min-w-28" :disabled="saving">
-                <span v-if="saving" class="size-4 animate-spin rounded-full border-2 border-ink-950/30 border-t-ink-950" />
+                <span v-if="saving" class="size-4 animate-spin rounded-full border-2 border-onaccent/30 border-t-onaccent" />
                 {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create note' }}
               </button>
             </footer>

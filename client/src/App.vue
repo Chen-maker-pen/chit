@@ -8,12 +8,15 @@ import SkeletonCard from './components/SkeletonCard.vue';
 import ShiftBriefing from './components/ShiftBriefing.vue';
 import { useNotes } from './composables/useNotes.js';
 import { useToasts } from './composables/useToasts.js';
+import { useTheme } from './composables/useTheme.js';
 import { CATEGORIES, SORTS, categoryById } from './lib/meta.js';
 import { refStyle } from './lib/references.js';
 import { notesApi } from './api/client.js';
 
 const { notes, total, stats, loading, error, filters, references, load, create, update, togglePin, remove, restore } = useNotes();
 const { push } = useToasts();
+const { pref: themePref, cycle: cycleTheme } = useTheme();
+const themeLabel = { system: 'Theme: follow system', light: 'Theme: light', dark: 'Theme: dark' };
 
 const searchInput = ref(null);
 // Bumped after every create / update / delete / pin so the briefing refreshes.
@@ -118,6 +121,8 @@ async function pin(note) {
   }
 }
 
+const notesById = computed(() => Object.fromEntries(notes.value.map((n) => [n.id, n])));
+
 // ---- Filters ----
 const hasFilters = computed(() => Boolean(filters.q || filters.category));
 const clearFilters = () => Object.assign(filters, { q: '', category: '' });
@@ -157,7 +162,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6">
         <a href="/" class="flex shrink-0 items-center gap-2.5" aria-label="Chit home">
           <span class="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 shadow-lg shadow-amber-500/25">
-            <svg viewBox="0 0 24 24" class="size-5 text-ink-950" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4h7l4 4v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 12h6M9 16h4" /></svg>
+            <svg viewBox="0 0 24 24" class="size-5 text-onaccent" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4h7l4 4v11a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 12h6M9 16h4" /></svg>
           </span>
           <span class="hidden leading-tight sm:block">
             <span class="block text-base font-bold tracking-tight text-white">Chit</span>
@@ -179,10 +184,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           <kbd class="kbd pointer-events-none absolute right-3.5 top-1/2 hidden -translate-y-1/2 sm:block">/</kbd>
         </div>
 
+        <button
+          type="button"
+          class="grid size-9 shrink-0 place-items-center rounded-xl text-slate-400 ring-1 ring-white/10 transition hover:bg-white/5 hover:text-white"
+          :title="themeLabel[themePref] + ' (click to change)'"
+          :aria-label="themeLabel[themePref]"
+          @click="cycleTheme"
+        >
+          <svg v-if="themePref === 'light'" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" /><path stroke-linecap="round" d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+          <svg v-else-if="themePref === 'dark'" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linejoin="round" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></svg>
+          <svg v-else viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2" /><path stroke-linecap="round" d="M8 20h8M12 16v4" /></svg>
+        </button>
+
         <button type="button" class="btn-primary hidden shrink-0 sm:inline-flex" @click="openEditor()">
           <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" d="M12 5v14M5 12h14" /></svg>
           New note
-          <kbd class="rounded bg-ink-950/15 px-1.5 font-mono text-[10px]">N</kbd>
+          <kbd class="rounded bg-onaccent/15 px-1.5 font-mono text-[10px]">N</kbd>
         </button>
       </div>
     </header>
@@ -275,7 +292,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           </label>
         </div>
 
-        <ShiftBriefing v-if="!hasFilters" :version="notesVersion" @open-note="openNoteById" />
+        <ShiftBriefing v-if="!hasFilters" :version="notesVersion" :notes-by-id="notesById" @open-note="openNoteById" />
 
         <!-- Error -->
         <div v-if="error" class="glass rounded-2xl p-10 text-center">

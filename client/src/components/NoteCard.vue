@@ -4,11 +4,13 @@ import HighlightedText from './HighlightedText.vue';
 import { categoryById } from '../lib/meta.js';
 import { extractReferences } from '../lib/references.js';
 import { timeAgo, fullDate } from '../lib/time.js';
+import { excerpt } from '../lib/excerpt.js';
 
 const props = defineProps({ note: { type: Object, required: true } });
 const emit = defineEmits(['open', 'delete', 'pin', 'ref-click']);
 
 const cat = computed(() => categoryById[props.note.category] ?? categoryById.general);
+const preview = computed(() => excerpt(props.note.content));
 const refCount = computed(() => extractReferences(`${props.note.title}\n${props.note.content}`).length);
 </script>
 
@@ -67,8 +69,8 @@ const refCount = computed(() => extractReferences(`${props.note.title}\n${props.
     </header>
 
     <h3 class="mb-2 line-clamp-2 text-base font-semibold leading-snug text-white">{{ note.title }}</h3>
-    <p class="line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-slate-400">
-      <HighlightedText :text="note.content" interactive @ref-click="emit('ref-click', $event)" />
+    <p class="text-sm leading-relaxed text-slate-400">
+      <HighlightedText :text="preview" interactive @ref-click="emit('ref-click', $event)" />
     </p>
 
     <footer class="mt-auto flex items-center gap-3 pt-4 text-xs text-slate-500">

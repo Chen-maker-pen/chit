@@ -17,13 +17,22 @@ describe('rule-based briefing', () => {
       note(2, { category: 'incident', priority: 'high', title: 'Dock plate bent', content: 'Bent while loading DO-88412. Use bay 4.' }),
     ]);
     expect(b.watchItems[0]).toMatchObject({ severity: 'high', noteIds: [2] });
-    expect(b.watchItems[0].detail).toContain('DO-88412');
-    expect(b.headline).toMatch(/1 high-priority item/);
+    expect(b.watchItems[0].detail).toBe('Bent while loading DO-88412.');
+    expect(b.watchItems[0].title).toBe('Dock plate bent');
+    expect(b.headline).toBe('1 urgent item this shift. Start with “Dock plate bent”.');
   });
 
   it('flags records mentioned in several notes', () => {
     const b = ruleBasedBriefing([note(1, { content: 'Bin A-03-2 blocked.' }), note(2, { content: 'Still A-03-2.' })]);
     expect(b.watchItems).toContainEqual(expect.objectContaining({ title: 'Watch A-03-2', noteIds: [1, 2] }));
+  });
+
+  it('does not repeat a record whose notes are already listed', () => {
+    const b = ruleBasedBriefing([
+      note(1, { category: 'incident', content: 'Bin A-03-2 blocked.' }),
+      note(2, { category: 'stock', content: 'Still A-03-2.' }),
+    ]);
+    expect(b.watchItems.map((i) => i.title)).not.toContain('Watch A-03-2');
   });
 
   it('handles an empty log', () => {
