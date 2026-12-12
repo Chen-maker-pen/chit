@@ -150,12 +150,13 @@ export function createAiSummarizer({ client, model = 'claude-opus-5-5', timeoutM
  */
 export function createBriefingService({ aiSummarize = null, ttlMs = 10 * 60 * 1000, now = () => Date.now() } = {}) {
   const cache = new Map();
+  let aiDownUntil = 0; // after a failure, use rules for a minute instead of retrying on every page load
 
   return async function briefing(allNotes) {
     const notes = selectNotes(allNotes);
     const base = { generatedAt: new Date(now()).toISOString(), basedOn: notes.length, totalNotes: allNotes.length };
 
-    if (aiSummarize && notes.length) {
+    if (aiSummarize && notes.length && now() >= aiDownUntil) {
       const key = crypto
         .createHash('sha256')
         .update(JSON.stringify(notes.map((n) => [n.id, n.updatedAt])))
@@ -170,6 +171,7 @@ export function createBriefingService({ aiSummarize = null, ttlMs = 10 * 60 * 10
         return value;
       } catch (err) {
         console.warn('AI briefing failed, using rule-based briefing:', err.message);
+        aiDownUntil = now() + 60 * 1000;
         return { ...base, source: 'rules', fallbackReason: 'ai_error', ...ruleBasedBriefing(notes) };
       }
     }

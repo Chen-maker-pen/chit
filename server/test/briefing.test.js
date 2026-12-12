@@ -59,6 +59,19 @@ describe('AI briefing', () => {
     expect(out.watchItems.length).toBeGreaterThan(0);
   });
 
+  it('does not retry a failing AI on every request', async () => {
+    let clock = 0;
+    const aiSummarize = vi.fn(async () => { throw new Error('down'); });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const service = createBriefingService({ aiSummarize, now: () => clock });
+    await service([note(1)]);
+    await service([note(1)]);
+    expect(aiSummarize).toHaveBeenCalledTimes(1);
+    clock += 61 * 1000;
+    await service([note(1)]);
+    expect(aiSummarize).toHaveBeenCalledTimes(2);
+  });
+
   it('caches the AI result until the notes change', async () => {
     const aiSummarize = vi.fn(async () => structuredClone(parsed));
     const service = createBriefingService({ aiSummarize });

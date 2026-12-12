@@ -45,7 +45,7 @@ Chit turns those notes into structured, searchable records. It also **detects ER
 - Loading skeletons, empty states, error state with retry, toasts, optimistic pin toggle with rollback
 - Accessible: semantic dialogs (`role="dialog"/"alertdialog"`, `aria-modal`), keyboard support, visible focus rings, `prefers-reduced-motion` respected
 - Polished dark "industrial" theme with a safety-amber accent, glass panels, gradients and micro-interactions (card lift, list move/enter/leave animations, dialog pop-in, toast slide)
-- **48 automated tests** (37 API + 11 frontend). The CRUD suite runs on **SQLite and on MySQL**.
+- **49 automated tests** (38 API + 11 frontend). The CRUD suite runs on **SQLite and on MySQL**.
 - Production hardening: Helmet security headers, gzip, 100 kB body limit, JSON errors with stable codes, graceful shutdown, Docker healthcheck
 
 | Voice dictation | Editor with live reference detection | Delete confirmation | Mobile |
@@ -169,7 +169,7 @@ DB_CLIENT=mysql MYSQL_HOST=… MYSQL_USER=… MYSQL_PASSWORD=… MYSQL_DATABASE=
 ## Testing
 
 ```bash
-npm test                       # API (37) + frontend (11)
+npm test                       # API (38) + frontend (11)
 npm --prefix server run test:mysql   # the API tests against a running MySQL
 ```
 
