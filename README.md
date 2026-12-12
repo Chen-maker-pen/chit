@@ -171,7 +171,14 @@ npm --prefix server run test:mysql   # the same 29 API tests against a running M
 
 ## Deployment
 
-The app ships as one Docker image, so it runs on any container host. SQLite needs a **persistent disk**, so the recommended host is **Railway** with a volume mounted at `/data` (Railway detects the `Dockerfile` automatically). On hosts with an ephemeral filesystem (Vercel, Heroku), set `DB_CLIENT=mysql` and point it at a managed MySQL instead.
+The app ships as one Docker image, so it runs on any container host. SQLite needs a **persistent disk**, so it's deployed on **Railway** with a volume. `railway.json` tells Railway to build the `Dockerfile` and health-check `/api/health`.
+
+1. Railway → **New Project → Deploy from GitHub repo** → pick this repo.
+2. Add a **volume** (⌘K → "Volume", or right-click the canvas), attach it to the service, mount path **`/data`**.
+3. Service **Variables**: add `RAILWAY_RUN_UID=0` (Railway mounts volumes as root, and the image runs as the non-root `node` user).
+4. Service **Settings → Networking → Generate Domain** (target port `3000`).
+
+On hosts with an ephemeral filesystem (Vercel, Heroku), set `DB_CLIENT=mysql` and point it at a managed MySQL instead.
 
 ---
 
