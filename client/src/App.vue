@@ -5,15 +5,30 @@ import NoteEditor from './components/NoteEditor.vue';
 import ConfirmDialog from './components/ConfirmDialog.vue';
 import ToastStack from './components/ToastStack.vue';
 import SkeletonCard from './components/SkeletonCard.vue';
+import ShiftBriefing from './components/ShiftBriefing.vue';
 import { useNotes } from './composables/useNotes.js';
 import { useToasts } from './composables/useToasts.js';
 import { CATEGORIES, SORTS, categoryById } from './lib/meta.js';
 import { refStyle } from './lib/references.js';
+import { notesApi } from './api/client.js';
 
 const { notes, total, stats, loading, error, filters, references, load, create, update, togglePin, remove, restore } = useNotes();
 const { push } = useToasts();
 
 const searchInput = ref(null);
+// Bumped after every create / update / delete / pin so the briefing refreshes.
+const notesVersion = ref(0);
+const bump = () => notesVersion.value++;
+
+async function openNoteById(id) {
+  const note = notes.value.find((n) => n.id === id);
+  if (note) return openEditor(note);
+  try {
+    openEditor(await notesApi.get(id));
+  } catch {
+    push({ message: 'That note no longer exists.', tone: 'error' });
+  }
+}
 
 // ---- Editor state ----
 const editor = reactive({ open: false, note: null, saving: false, errors: {} });
@@ -27,9 +42,11 @@ async function save(input) {
     if (editor.note) {
       await update(editor.note.id, input);
       push({ message: 'Changes saved', tone: 'success' });
+      bump();
     } else {
       await create(input);
       push({ message: 'Note created', tone: 'success' });
+      bump();
     }
     closeEditor();
   } catch (err) {
@@ -64,6 +81,7 @@ async function confirmDelete() {
   confirm.busy = true;
   try {
     const removed = await remove(confirm.note);
+    bump();
     if (editor.note?.id === removed.id) closeEditor();
     push({
       message: `Deleted “${removed.title}”`,
@@ -74,6 +92,7 @@ async function confirmDelete() {
         run: async () => {
           try {
             await restore(removed);
+            bump();
             push({ message: 'Note restored', tone: 'success' });
           } catch (err) {
             push({ message: err.message, tone: 'error' });
@@ -93,6 +112,7 @@ async function confirmDelete() {
 async function pin(note) {
   try {
     await togglePin(note);
+    bump();
   } catch (err) {
     push({ message: err.message, tone: 'error' });
   }
@@ -254,6 +274,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
             </select>
           </label>
         </div>
+
+        <ShiftBriefing v-if="!hasFilters" :version="notesVersion" @open-note="openNoteById" />
 
         <!-- Error -->
         <div v-if="error" class="glass rounded-2xl p-10 text-center">

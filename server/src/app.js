@@ -7,6 +7,7 @@ import cors from 'cors';
 import { createNotesRepository } from './notesRepository.js';
 import { noteInput, notePatch, listQuery, idParam } from './validation.js';
 import { HttpError, notFound, validationError } from './errors.js';
+import { createBriefingService } from './summary.js';
 
 function parse(schema, value) {
   const result = schema.safeParse(value);
@@ -20,7 +21,7 @@ const parseId = (raw) => {
   return r.data;
 };
 
-export function createApp({ db, staticDir, corsOrigin } = {}) {
+export function createApp({ db, staticDir, corsOrigin, briefing = createBriefingService() } = {}) {
   const notes = createNotesRepository(db);
   const app = express();
 
@@ -51,6 +52,12 @@ export function createApp({ db, staticDir, corsOrigin } = {}) {
   // Declared before /notes/:id so "stats" is not treated as an id.
   api.get('/notes/stats', async (_req, res) => {
     res.json(await notes.stats());
+  });
+
+  // Start-of-shift briefing: Claude when ANTHROPIC_API_KEY is set, rule-based otherwise.
+  api.get('/briefing', async (_req, res) => {
+    const { data } = await notes.list({ sort: 'updated', limit: 500, offset: 0 });
+    res.json(await briefing(data));
   });
 
   api.get('/notes/:id', async (req, res) => {

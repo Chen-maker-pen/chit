@@ -38,6 +38,10 @@ async function request(path, { method = 'GET', body, query, signal } = {}) {
   return data;
 }
 
+export const briefingApi = {
+  get: () => request('/briefing'),
+};
+
 export const notesApi = {
   list: (query, signal) => request('/notes', { query, signal }),
   stats: () => request('/notes/stats'),

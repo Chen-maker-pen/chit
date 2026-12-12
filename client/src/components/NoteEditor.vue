@@ -3,6 +3,7 @@ import { reactive, ref, computed, watch, nextTick } from 'vue';
 import { CATEGORIES, PRIORITIES, LIMITS } from '../lib/meta.js';
 import { extractReferences, refStyle } from '../lib/references.js';
 import { fullDate } from '../lib/time.js';
+import { useSpeech, appendPhrase, SPEECH_LANGS } from '../composables/useSpeech.js';
 
 const props = defineProps({
   open: Boolean,
@@ -19,10 +20,28 @@ const touched = reactive({ title: false, content: false });
 const submitted = ref(false);
 const titleInput = ref(null);
 
+// ---- Voice dictation (browser speech recognition, free, no server) ----
+const speechLang = ref(localStorage.getItem('chit:speech-lang') || 'en-US');
+watch(speechLang, (v) => localStorage.setItem('chit:speech-lang', v));
+const speech = useSpeech({
+  onFinal(text) {
+    form.content = appendPhrase(form.content, text);
+    // A brand-new note dictated hands-free gets a title from its first words.
+    if (!form.title.trim()) form.title = text.split(/\s+/).slice(0, 8).join(' ').replace(/^./, (c) => c.toUpperCase());
+  },
+});
+function toggleVoice() {
+  if (speech.listening.value) speech.stop();
+  else speech.start(speechLang.value);
+}
+
 watch(
   () => props.open,
   async (open) => {
-    if (!open) return;
+    if (!open) {
+      speech.stop();
+      return;
+    }
     const { title, content, category, priority, pinned } = props.note ?? blank();
     Object.assign(form, { title, content, category, priority, pinned });
     initial.value = JSON.stringify(form);
@@ -50,6 +69,7 @@ const errorFor = (field) =>
 const refs = computed(() => extractReferences(`${form.title}\n${form.content}`));
 
 function submit() {
+  speech.stop();
   submitted.value = true;
   if (Object.keys(clientErrors.value).length) {
     (clientErrors.value.title ? titleInput : null)?.value?.focus();
@@ -114,7 +134,7 @@ function onKeydown(e) {
                   autocomplete="off"
                   :aria-invalid="Boolean(errorFor('title'))"
                   aria-describedby="title-error"
-                  @blur="touched.title = true"
+                  @blur="touched.title ||= form.title.length > 0"
                 />
                 <Transition name="fade">
                   <p v-if="errorFor('title')" id="title-error" class="mt-1.5 text-xs text-rose-400">{{ errorFor('title') }}</p>
@@ -139,8 +159,25 @@ function onKeydown(e) {
 
               <!-- Content -->
               <div>
-                <div class="mb-1.5 flex items-baseline justify-between">
-                  <label for="note-content" class="text-sm font-medium text-slate-300">Content</label>
+                <div class="mb-1.5 flex flex-wrap items-center gap-2">
+                  <label for="note-content" class="mr-auto text-sm font-medium text-slate-300">Content</label>
+                  <template v-if="speech.supported">
+                    <select v-model="speechLang" class="rounded-lg border border-white/10 bg-ink-900 px-2 py-1 text-xs text-slate-300 focus:border-amber-400/60 focus:outline-none" aria-label="Dictation language" :disabled="speech.listening.value">
+                      <option v-for="l in SPEECH_LANGS" :key="l.id" :value="l.id">{{ l.label }}</option>
+                    </select>
+                    <button
+                      type="button"
+                      class="relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition"
+                      :class="speech.listening.value ? 'bg-rose-500/20 text-rose-200 ring-rose-400/40' : 'text-slate-300 ring-white/10 hover:bg-white/5 hover:text-white'"
+                      :aria-pressed="speech.listening.value"
+                      @click="toggleVoice"
+                    >
+                      <span v-if="speech.listening.value" class="absolute -left-0.5 -top-0.5 size-2 animate-ping rounded-full bg-rose-400" />
+                      <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3" /><path stroke-linecap="round" d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+                      {{ speech.listening.value ? 'Stop' : 'Dictate' }}
+                    </button>
+                  </template>
+                  <span v-else class="text-xs text-slate-500" title="Voice input uses the browser's built-in speech recognition">Voice input: use Chrome, Edge or Safari</span>
                   <span class="text-xs tabular-nums" :class="form.content.length > LIMITS.content ? 'text-rose-400' : 'text-slate-500'">
                     {{ form.content.length.toLocaleString() }}/{{ LIMITS.content.toLocaleString() }}
                   </span>
@@ -154,8 +191,17 @@ function onKeydown(e) {
                   placeholder="What happened, what's pending, what the next shift needs to know. Mention orders (SO-10293), SKUs (SKU-PAL-4410) or bins (A-03-2) and Chit links them automatically."
                   :aria-invalid="Boolean(errorFor('content'))"
                   aria-describedby="content-error"
-                  @blur="touched.content = true"
+                  @blur="touched.content ||= form.content.length > 0"
                 />
+                <Transition name="fade">
+                  <p v-if="speech.listening.value" class="mt-1.5 flex items-center gap-2 text-xs text-rose-200" aria-live="polite">
+                    <span class="flex h-3 items-end gap-0.5" aria-hidden="true">
+                      <span v-for="i in 4" :key="i" class="w-0.5 animate-pulse rounded-full bg-rose-300" :style="{ height: `${4 + ((i * 5) % 9)}px`, animationDelay: `${i * 120}ms` }" />
+                    </span>
+                    <span class="truncate">{{ speech.interim.value || 'Listening… speak your note' }}</span>
+                  </p>
+                </Transition>
+                <p v-if="speech.error.value" class="mt-1.5 text-xs text-amber-300">{{ speech.error.value }}</p>
                 <Transition name="fade">
                   <p v-if="errorFor('content')" id="content-error" class="mt-1.5 text-xs text-rose-400">{{ errorFor('content') }}</p>
                 </Transition>
