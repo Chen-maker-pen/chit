@@ -4,7 +4,7 @@
 
 It's built for the sudu.ai Full Stack Web Developer pre-task. The core is plain **CRUD of notes (title + content)**. Everything else sits on top of that core.
 
-> **Live demo:** _URL added after deployment_
+> **Live demo:** https://chit-production-221e7a72.up.railway.app
 > **Stack:** Vue 3 · Tailwind CSS 4 · Node.js / Express 5 · SQLite (MySQL-ready through Knex) · Docker
 
 ![Chit desktop view](docs/desktop.png)
