@@ -1,0 +1,15 @@
+# Default: one container, SQLite stored in a named volume.
+#   docker compose up --build   ->  http://localhost:3000
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DB_CLIENT: sqlite
+    volumes:
+      - chit-data:/data
+    restart: unless-stopped
+
+volumes:
+  chit-data:

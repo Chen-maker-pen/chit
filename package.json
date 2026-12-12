@@ -1,0 +1,14 @@
+{
+  "name": "chit",
+  "private": true,
+  "description": "Chit: shift handover and floor-log notes for warehouse and factory teams (Vue 3 + Express + SQLite).",
+  "scripts": {
+    "install:all": "npm --prefix server ci && npm --prefix client ci",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "test": "npm --prefix server test && npm --prefix client test"
+  },
+  "engines": { "node": ">=20" }
+}

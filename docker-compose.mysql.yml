@@ -1,0 +1,30 @@
+# Same app on MySQL 8 instead of SQLite. No code changes, only config:
+#   docker compose -f docker-compose.yml -f docker-compose.mysql.yml up --build
+services:
+  app:
+    environment:
+      DB_CLIENT: mysql
+      MYSQL_HOST: mysql
+      MYSQL_USER: chit
+      MYSQL_PASSWORD: chit
+      MYSQL_DATABASE: chit
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: chit
+      MYSQL_USER: chit
+      MYSQL_PASSWORD: chit
+    volumes:
+      - chit-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uchit", "-pchit"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  chit-mysql:

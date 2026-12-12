@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --color-ink-950: #0b0f17;
+  --color-ink-900: #111723;
+  --color-ink-850: #151c2a;
+  --color-ink-800: #1b2333;
+  --color-ink-700: #273045;
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body {
+    @apply bg-ink-950 text-slate-200 font-sans antialiased;
+    background-image:
+      radial-gradient(60rem 40rem at 110% -10%, rgb(251 191 36 / 0.08), transparent 60%),
+      radial-gradient(50rem 35rem at -10% 110%, rgb(56 189 248 / 0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+  ::selection { @apply bg-amber-400/30 text-white; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-amber-400; }
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium
+    transition duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-amber-400 text-ink-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300 hover:shadow-amber-400/30;
+}
+@utility btn-ghost { @apply btn text-slate-300 hover:bg-white/5 hover:text-white; }
+@utility btn-danger { @apply btn bg-rose-500 text-white shadow-lg shadow-rose-600/25 hover:bg-rose-400; }
+@utility field {
+  @apply w-full rounded-xl border border-white/10 bg-ink-900/80 px-3.5 py-2.5 text-sm text-slate-100
+    placeholder:text-slate-500 transition focus:border-amber-400/60 focus:outline-none focus:ring-4 focus:ring-amber-400/10;
+}
+@utility field-error { @apply border-rose-500/70 focus:border-rose-400 focus:ring-rose-500/10; }
+@utility kbd {
+  @apply rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-slate-400;
+}
+@utility glass { @apply border border-white/[0.07] bg-ink-900/70 backdrop-blur-xl; }
+
+/* Vue transitions */
+.fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+
+.pop-enter-active { transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.pop-leave-active { transition: opacity 0.15s ease, transform 0.15s ease; }
+.pop-enter-from, .pop-leave-to { opacity: 0; transform: translateY(12px) scale(0.96); }
+
+.list-move, .list-enter-active, .list-leave-active { transition: all 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.list-enter-from { opacity: 0; transform: translateY(14px) scale(0.97); }
+.list-leave-to { opacity: 0; transform: scale(0.92); }
+.list-leave-active { position: absolute; }
+
+.toast-enter-active, .toast-leave-active { transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(16px) scale(0.95); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
