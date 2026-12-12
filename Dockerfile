@@ -25,7 +25,9 @@ COPY server/package.json ./
 COPY server/src ./src
 COPY --from=client /app/client/dist /app/client/dist
 RUN mkdir -p /data && chown -R node:node /data
-USER node
+# Starts as root only to fix ownership of a mounted disk at /data, then the
+# app drops to the unprivileged "node" user (uid 1000) before serving traffic.
+ENV RUN_AS_UID=1000 RUN_AS_GID=1000
 # Persistent storage for SQLite lives in /data: mount a Railway disk or a Docker
 # named mount there (see docker-compose.yml).
 EXPOSE 3000

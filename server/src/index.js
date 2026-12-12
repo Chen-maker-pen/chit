@@ -4,11 +4,14 @@ import { createApp } from './app.js';
 import { createDb } from './db.js';
 import { dbConfigFromEnv } from './config.js';
 import { seedIfEmpty } from './seed.js';
+import { dropPrivileges } from './privileges.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3000);
 
-const db = await createDb(dbConfigFromEnv());
+const dbConfig = dbConfigFromEnv();
+dropPrivileges(dbConfig);
+const db = await createDb(dbConfig);
 if (process.env.SEED !== 'false') await seedIfEmpty(db);
 
 const app = createApp({
@@ -17,8 +20,8 @@ const app = createApp({
   corsOrigin: process.env.CORS_ORIGIN,
 });
 
-const server = app.listen(port, () => {
-  console.log(`Chit API listening on http://localhost:${port} (db: ${db.client.config.client})`);
+const server = app.listen(port, '0.0.0.0', () => {
+  console.log(`Chit listening on 0.0.0.0:${port} (db: ${db.client.config.client})`);
 });
 
 const shutdown = async () => {

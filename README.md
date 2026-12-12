@@ -175,8 +175,10 @@ The app ships as one Docker image, so it runs on any container host. SQLite need
 
 1. Railway → **New Project → Deploy from GitHub repo** → pick this repo.
 2. Add a **volume** (⌘K → "Volume", or right-click the canvas), attach it to the service, mount path **`/data`**.
-3. Service **Variables**: add `RAILWAY_RUN_UID=0` (Railway mounts volumes as root, and the image runs as the non-root `node` user).
+3. Service **Variables**: add `PORT=3000` so the app and the public domain use the same port.
 4. Service **Settings → Networking → Generate Domain** (target port `3000`).
+
+Railway mounts volumes as root. The container starts as root only long enough to make `/data` writable, then drops to the unprivileged `node` user (`server/src/privileges.js`).
 
 On hosts with an ephemeral filesystem (Vercel, Heroku), set `DB_CLIENT=mysql` and point it at a managed MySQL instead.
 
