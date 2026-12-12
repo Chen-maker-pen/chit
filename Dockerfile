@@ -26,7 +26,8 @@ COPY server/src ./src
 COPY --from=client /app/client/dist /app/client/dist
 RUN mkdir -p /data && chown -R node:node /data
 USER node
-VOLUME ["/data"]
+# Persistent storage for SQLite lives in /data: mount a Railway disk or a Docker
+# named mount there (see docker-compose.yml).
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
   CMD node -e "fetch('http://localhost:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
