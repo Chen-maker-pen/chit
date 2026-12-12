@@ -7,7 +7,7 @@ It's built for the sudu.ai Full Stack Web Developer pre-task. The core is plain 
 > **Live demo:** https://chit-production-221e7a72.up.railway.app
 > **Stack:** Vue 3 · Tailwind CSS 4 · Node.js / Express 5 · SQLite (MySQL-ready through Knex) · Docker
 
-![Chit desktop view](docs/desktop.png)
+![Chit with the shift briefing](docs/briefing.png)
 
 ---
 
@@ -29,6 +29,10 @@ Chit turns those notes into structured, searchable records. It also **detects ER
 - 🔄 **Update** any note in an editor dialog, with an "Unsaved" indicator and a discard-changes guard
 - 🗑️ **Delete** with a confirmation dialog (focus starts on *Cancel*), plus a 7-second **Undo**
 
+**Built around how sudu.ai's customers work**
+- ✦ **AI shift briefing.** At the top of the log, Chit tells the incoming shift *what to watch*: open incidents, stock problems, urgent handovers and records that keep coming up. Each item links to the note it came from. With an `ANTHROPIC_API_KEY` it's written by **Claude** (structured JSON output, cached until the notes change). Without a key, or if the AI call fails, a **rule-based briefing** is used, so the demo always works.
+- 🎙️ **Dictate notes by voice.** Supervisors on the floor often have their hands full. The editor's *Dictate* button uses the browser's built-in, free speech recognition (Chrome, Edge, Safari), with English, Bahasa Melayu, 中文 and မြန်မာ. Live words appear as you speak, finished phrases are added to the note as sentences, and a new note gets its title from the first words. Unsupported browsers (e.g. Firefox) show a clear hint instead of a broken button.
+
 **Making it useful on a real shop floor**
 - Note **types**: Handover, Incident, Stock issue, SOP, General, with live counts
 - **Priority** (low / normal / high) and **pin to top**
@@ -41,12 +45,12 @@ Chit turns those notes into structured, searchable records. It also **detects ER
 - Loading skeletons, empty states, error state with retry, toasts, optimistic pin toggle with rollback
 - Accessible: semantic dialogs (`role="dialog"/"alertdialog"`, `aria-modal`), keyboard support, visible focus rings, `prefers-reduced-motion` respected
 - Polished dark "industrial" theme with a safety-amber accent, glass panels, gradients and micro-interactions (card lift, list move/enter/leave animations, dialog pop-in, toast slide)
-- **36 automated tests** (29 API + 7 frontend). The API suite runs on **SQLite and on MySQL**.
+- **48 automated tests** (37 API + 11 frontend). The CRUD suite runs on **SQLite and on MySQL**.
 - Production hardening: Helmet security headers, gzip, 100 kB body limit, JSON errors with stable codes, graceful shutdown, Docker healthcheck
 
-| Editor with live reference detection | Delete confirmation | Mobile |
-|---|---|---|
-| ![Editor](docs/editor.png) | ![Confirm](docs/confirm.png) | ![Mobile](docs/mobile.png) |
+| Voice dictation | Editor with live reference detection | Delete confirmation | Mobile |
+|---|---|---|---|
+| ![Dictation](docs/dictate.png) | ![Editor](docs/editor.png) | ![Confirm](docs/confirm.png) | ![Mobile](docs/mobile.png) |
 
 ---
 
@@ -56,14 +60,15 @@ Chit turns those notes into structured, searchable records. It also **detects ER
 chit/
 ├── client/                 Vue 3 + Vite + Tailwind 4
 │   ├── src/api/client.js        fetch wrapper (async/await, ApiError with field details)
-│   ├── src/composables/         useNotes (state + CRUD), useToasts
-│   ├── src/components/          NoteCard, NoteEditor, ConfirmDialog, ToastStack, …
+│   ├── src/composables/         useNotes (state + CRUD), useSpeech (voice), useToasts
+│   ├── src/components/          ShiftBriefing, NoteCard, NoteEditor, ConfirmDialog, …
 │   ├── src/lib/references.js    order / SKU / bin / equipment detection
 │   └── test/                    Vitest + Vue Test Utils
 ├── server/                 Express 5 REST API
 │   ├── src/app.js               routes, middleware, error handling
 │   ├── src/notesRepository.js   all SQL in one place (Knex query builder)
 │   ├── src/validation.js        zod schemas shared by POST / PUT / PATCH / query
+│   ├── src/summary.js           shift briefing: Claude (structured output) + rule-based fallback
 │   ├── src/db.js, config.js     SQLite by default, MySQL via env vars
 │   └── test/                    Vitest + Supertest
 ├── Dockerfile              multi-stage build: one image serves the API and the built SPA
@@ -98,6 +103,7 @@ Base path `/api`. All bodies are JSON.
 | `PUT` | `/notes/:id` | Replace a note | `200` |
 | `PATCH` | `/notes/:id` | Partial update (e.g. `{ "pinned": true }`) | `200` |
 | `DELETE` | `/notes/:id` | Delete | `204` |
+| `GET` | `/briefing` | Shift briefing: `source` (`ai` or `rules`), `headline`, `watchItems[]` (`severity`, `title`, `detail`, `noteIds`), `basedOn`, `generatedAt` | `200` |
 | `GET` | `/health` | Liveness + DB check | `200` |
 
 Errors always look like this:
@@ -157,16 +163,19 @@ DB_CLIENT=mysql MYSQL_HOST=… MYSQL_USER=… MYSQL_PASSWORD=… MYSQL_DATABASE=
 | `DATABASE_URL` or `MYSQL_HOST/PORT/USER/PASSWORD/DATABASE` | n/a | MySQL connection |
 | `SEED` | `true` | Insert sample notes when the table is empty |
 | `CORS_ORIGIN` | unset | Comma-separated origins, only needed if the UI is hosted separately |
+| `ANTHROPIC_API_KEY` | unset | Turns on the AI shift briefing (Claude). Without it the rule-based briefing is used |
+| `CHIT_AI_MODEL` | `claude-opus-5-5` | Claude model for the briefing |
 
 ## Testing
 
 ```bash
-npm test                       # API (29) + frontend (7)
-npm --prefix server run test:mysql   # the same 29 API tests against a running MySQL
+npm test                       # API (37) + frontend (11)
+npm --prefix server run test:mysql   # the API tests against a running MySQL
 ```
 
 - **API tests** (Vitest + Supertest, fresh in-memory DB per test): every CRUD route, validation edge cases (empty, whitespace-only, too long, wrong types, unknown fields, bad enum), malformed JSON, 404/400 ids, search escaping of `%` `_` `!`, filters, sorting, pagination, stats, and health.
-- **Frontend tests** (Vitest + Vue Test Utils): reference detection and the editor component (validation blocks saving, values are trimmed, the unsaved-changes flag works).
+- **Briefing tests**: rule ordering, empty log, note selection, the Claude request shape (a faked client: model, JSON-schema output, unknown note ids dropped), fallback to rules when the AI fails, and caching.
+- **Frontend tests** (Vitest + Vue Test Utils): reference detection, the editor component (validation blocks saving, values are trimmed, the unsaved-changes flag works), and voice dictation with a fake speech engine (interim vs final phrases, blocked microphone, unsupported browser).
 - **Manual / browser checks**: create → edit → delete → undo flows, plus desktop (1440px) and mobile (390px) layouts, run in headless Chrome with zero console errors.
 
 ## Deployment
@@ -191,10 +200,12 @@ On hosts with an ephemeral filesystem (Vercel, Heroku), set `DB_CLIENT=mysql` an
 - **Server-side search and filtering** keep the list correct as data grows, instead of filtering an in-memory array. Search requests are debounced (250 ms) and older ones are cancelled with `AbortController`.
 - **Hard delete + Undo** instead of a trash bin. It keeps the API simple, and the confirmation dialog plus Undo covers accidental deletes.
 - **No `v-html`.** Highlighted references are rendered from tokens, so user content can never inject markup.
-- **Regex-based reference detection** instead of an LLM call: instant, free, deterministic and testable. A natural next step would be sending a note to an LLM to extract structured fields (quantities, shortages, follow-up owners).
+- **Regex-based reference detection** instead of an LLM call: instant, free, deterministic and testable.
+- **AI briefing with a rule-based safety net.** The AI is used where it adds the most value (reading many notes and prioritising), and constrained with a JSON schema so the UI never has to parse free text. Results are cached per exact set of notes, so reloading the page costs nothing. Note text is passed as data, the prompt forbids inventing facts, and note ids returned by the model are checked against the database.
+- **Browser speech recognition** instead of a paid speech-to-text API: zero cost and no audio stored on our server. The trade-off is browser support (no Firefox), which the UI explains.
 
 ### What I'd add next
-Authentication and per-site workspaces · audit history per note · attachments (photos of damage) · real links into ERP records · WebSocket live updates between supervisors' screens · LLM summary of the last shift's notes.
+Voice commands ("new incident, high priority") · authentication and per-site workspaces · audit history per note · attachments (photos of damage) · real links into ERP records · WebSocket live updates between supervisors' screens · AI extraction of quantities and owners from dictated notes.
 
 ---
 
